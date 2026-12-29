@@ -4,6 +4,7 @@
  
  Acesse em: https://herbertsouza.shinyapps.io/corona/
 
+<img src="https://github.com/herbertizidro/coronavirus_shiny_app/blob/master/coropletico.png">
 <img src="https://github.com/herbertizidro/coronavirus_shiny_app/blob/master/screen.png">
 
 Fonte:
