@@ -1,6 +1,7 @@
 # shiny-app-covid-19
 
- Painel criado com ShinyDashboard(R) que exibe informações sobre a covid-19 no Brasil
+ Painel criado com ShinyDashboard(R) que exibe informações sobre a covid-19 no Brasil.
+ Projeto finalizado anos atrás, recebeu atualizações apenas para continuar online como memória.
  
  Acesse em: https://herbertsouza.shinyapps.io/corona/
 
