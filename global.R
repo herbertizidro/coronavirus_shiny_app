@@ -1,28 +1,22 @@
-#instala e carrega automaticamente as dependências
-# if("pacman" %in% rownames(installed.packages()) == FALSE) {install.packages("pacman")}
-# pacman::p_load(DT, curl, Rcpp, xlsx, dplyr, rvest, shiny, rgdal, plotly, ggplot2, stringr, leaflet, jsonlite, devtools, lubridate, fuzzyjoin, shinythemes, formattable,
-#               RColorBrewer, shinydashboard, leaflet.extras, shinycustomloader)
+# instala automaticamente o que estiver faltando (só demora na primeira execução)
+pacotes = c("DT", "dplyr", "rvest", "xml2", "readxl", "shiny", "sf", "plotly", "ggplot2", "leaflet",
+            "jsonlite", "fuzzyjoin", "formattable", "shinydashboard", "leaflet.extras", "shinycustomloader")
+faltando = pacotes[!pacotes %in% rownames(installed.packages())]
+if (length(faltando) > 0) install.packages(faltando)
 
 library(DT)
-library(curl)
-library(Rcpp)
-#library(xlsx)
 library(dplyr)
 library(rvest)
-library(shiny)
-library(rgdal)
+library(xml2)
 library(readxl)
+library(shiny)
+library(sf)
 library(plotly)
 library(ggplot2)
-library(stringr)
 library(leaflet)
 library(jsonlite)
-library(devtools)
-library(lubridate)
 library(fuzzyjoin)
-library(shinythemes)
 library(formattable)
-library(RColorBrewer)
 library(shinydashboard)
 library(leaflet.extras)
 library(shinycustomloader)
@@ -71,7 +65,9 @@ taxa_letalidade = paste0(format(taxa_letalidade, digits=2, decimal.mark=","), "%
 
 corona_brazil = left_join(corona_brazil, lat_long_UFs, by="uid")
 
-shp = readOGR("www", "BRUFE250GC_SIR", stringsAsFactors=FALSE, encoding="UTF-8") # shp disponibilizado pelo IBGE
+shp = st_read("www/BRUFE250GC_SIR.shp", quiet=TRUE) # shp disponibilizado pelo IBGE
+shp = st_transform(shp, 4326) # sistema de coordenadas esperado pelo leaflet
+shp$CD_GEOCUF = as.numeric(as.character(shp$CD_GEOCUF))
 mapa_corona = merge(shp, corona_brazil, by.x = "CD_GEOCUF", by.y = "uid") # merge dos dados da API com o shp
 
 #atualização(22/11/2020): números ficaram extensos, é preciso vírgula
@@ -79,9 +75,8 @@ casos_mapa = accounting(mapa_corona$casos, format="d")
 recuperados_mapa = accounting(mapa_corona$recuperados, format="d")
 mortes_mapa = accounting(mapa_corona$mortes, format="d")
 
-df_aux = as.data.frame(cbind(mapa_corona$NM_REGIAO, mapa_corona$casos))
-names(df_aux)[1] = "Região"
-names(df_aux)[2] = "Total de casos confirmados"
+df_aux = data.frame(mapa_corona$NM_REGIAO, mapa_corona$casos)
+names(df_aux) = c("Região", "Total de casos confirmados")
 
 mapa_corona$obitos_perc = paste0(format(mapa_corona$obitos_perc, digits=2, decimal.mark=","), "%")
 
@@ -127,40 +122,34 @@ testes_br = subset(testes_br, state == "TOTAL") #só essa linha interessa
 testes_br = accounting(testes_br$tests, format='d')
 
 
-# # notícias sobre o corona - BBC
-# noticias_bbc = read_html("https://www.bbc.com/portuguese/search?q=coronav%C3%ADrus")
-# bbc_principais_titulo = noticias_bbc %>% html_nodes(".hard-news-unit__headline-link") %>% html_text()
-# bbc_principais_link = noticias_bbc %>% html_nodes(".hard-news-unit__headline a") %>% html_attr("href")
-# bbc_principais_hora = noticias_bbc %>% html_nodes(".date") %>% html_text()
-# for (i in 1:length(bbc_principais_link)) {
-#   bbc_principais_link[i] = paste0("<a href='", bbc_principais_link[i], "'>Acessar Notícia</a>")
-# }
-# BBC = paste(bbc_principais_titulo, "  |  ", bbc_principais_hora,
-#             "  |  ", bbc_principais_link, sep="")
+# notícias sobre o corona - BBC Brasil, O Globo e UOL
+# as páginas antigas dessas fontes não funcionam mais com o scraping original,
+# então a busca é feita pelo RSS do Google Notícias, limitada ao período dos dados
+buscar_noticias = function() {
+  consulta = paste("coronavirus (site:bbc.com/portuguese OR site:oglobo.globo.com OR site:uol.com.br)",
+                   "after:2020-02-25 before:2023-03-19")
+  url = paste0("https://news.google.com/rss/search?q=", URLencode(consulta, reserved=TRUE),
+               "&hl=pt-BR&gl=BR&ceid=BR:pt-419")
+  itens = xml_find_all(read_xml(url), "//item")
+  if (length(itens) == 0) stop("nenhuma notícia retornada")
 
-# notícias sobre o corona - O Globo
-noticias_oglobo = read_html("https://oglobo.globo.com/sociedade/coronavirus/")
-oglobo_principais_titulo = noticias_oglobo %>% html_nodes(".teaser__title a") %>% html_text()
-oglobo_principais_link = noticias_oglobo %>% html_nodes(".teaser__title a") %>% html_attr("href")
-for (i in 1:length(oglobo_principais_link)) {
-  oglobo_principais_link[i] = paste0("<a href='", oglobo_principais_link[i], "'>Acessar Notícia</a>")
+  titulo = xml_text(xml_find_first(itens, "title"))
+  link = xml_text(xml_find_first(itens, "link"))
+  # pubDate vem em inglês, ex.: "Wed, 30 Sep 2020 07:00:00 GMT"
+  partes = strsplit(xml_text(xml_find_first(itens, "pubDate")), " ")
+  data = as.Date(sapply(partes, function(p) sprintf("%s-%02d-%s", p[4], match(p[3], month.abb), p[2])))
+
+  noticias = paste0(titulo, "  |  ", format(data, "%d/%m/%Y"),
+                    "  |  <a href='", link, "' target='_blank'>Acessar Notícia</a>")
+  noticias[order(data, decreasing=TRUE)]
 }
-OGLOBO = paste(oglobo_principais_titulo, "  |  ", oglobo_principais_link, sep="")
 
-# notícias sobre o corona - UOL
-noticias_uol = read_html("https://noticias.uol.com.br/coronavirus") #/ultimas
-uol_principais_titulo = noticias_uol %>% html_nodes(".thumb-title") %>% html_text()
-uol_principais_hora = noticias_uol %>% html_nodes(".thumb-time") %>% html_text()
-uol_principais_link = noticias_uol %>% html_nodes(".thumbnail-standard-wrapper a") %>% html_attr("href")
-for (i in 1:length(uol_principais_link)) {
-  uol_principais_link[i] = paste0("<a href='", uol_principais_link[i], "'>Acessar Notícia</a>")
-}
-UOL = paste(uol_principais_titulo, "  |  ", uol_principais_hora,
-            "  |  ", uol_principais_link, sep="")
-
-NOTICIAS = c()
-NOTICIAS = as.data.frame(c(NOTICIAS, OGLOBO, UOL))
-names(NOTICIAS)[1] = "<span class='fontes-noticias'>Fontes: BBC Brasil, O Globo e UOL</div>"
+# se a busca falhar, o restante da dashboard continua funcionando
+NOTICIAS = data.frame(tryCatch(buscar_noticias(), error = function(e) {
+  message("Não foi possível carregar as notícias: ", conditionMessage(e))
+  "Não foi possível carregar as notícias no momento."
+}))
+names(NOTICIAS) = "<span class='fontes-noticias'>Fontes: BBC Brasil, O Globo e UOL</span>"
 
 #limpar memória
 rm(list = subset(ls(), !(ls() %in% c("casos_mapa", "recuperados_mapa", "mortes_mapa", "corona_brazil", "covid_total_dia", "covid_novos_dia", "df_aux", "evolucao_json", "mapa_corona",

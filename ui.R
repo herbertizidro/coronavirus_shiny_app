@@ -42,8 +42,10 @@ ui = dashboardPage(
         ),
         
         fluidRow(
-            box(title = "Casos novos por data de notificação", width = 6, withLoader(plotlyOutput("casos_novos_dia"), type = "html", loader = "loader6")),
-            box(title = "Óbitos por data de notificação", width = 6, withLoader(plotlyOutput("obitos_dia"), type = "html", loader = "loader6"))
+            box(title = "Casos novos por data de notificação", width = 12, withLoader(plotlyOutput("casos_novos_dia"), type = "html", loader = "loader6")),
+        ),
+        fluidRow(
+          box(title = "Óbitos por data de notificação", width = 12, withLoader(plotlyOutput("obitos_dia"), type = "html", loader = "loader6"))
         ),
 
         fluidRow(
