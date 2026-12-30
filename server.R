@@ -114,7 +114,7 @@ shinyServer(function(input, output, session) {
                           "<br>No dia: ", milhar(valores),
                           "<br>Média de 7 dias: ", milhar(media)),
             hoverinfo = "text") %>%
-      layout(xaxis = list(title = "Data", tickformat = "%m/%y", dtick = "M3"),
+      layout(separators = ",.", xaxis = list(title = "Data", tickformat = "%m/%y", dtick = "M3"),
              yaxis = list(title = paste(titulo_y, "(média de 7 dias)")))
   }
   
@@ -137,7 +137,7 @@ shinyServer(function(input, output, session) {
             text = percentual, textposition = "outside", cliponaxis = FALSE,
             hovertext = paste0(regioes$regiao, ": ", format(regioes$casos, big.mark = ".", decimal.mark = ",", trim = TRUE), " casos"),
             hoverinfo = "text") %>%
-      layout(xaxis = list(title = "", range = c(0, max(regioes$casos) * 1.2)),
+      layout(separators = ",.", xaxis = list(title = "", range = c(0, max(regioes$casos) * 1.2)),
              yaxis = list(title = ""), margin = list(l = 100))
   })
   

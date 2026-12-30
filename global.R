@@ -58,9 +58,9 @@ total_recuperados = sum(corona_brazil$recuperados)
 total_obitos = sum(corona_brazil$mortes)
 taxa_letalidade = (total_obitos * 100) / total_confirmados
 
-total_confirmados = accounting(total_confirmados, format="d")
-total_recuperados = accounting(total_recuperados, format="d")
-total_obitos = accounting(total_obitos, format="d")
+total_confirmados = accounting(total_confirmados, format="d", big.mark=".", decimal.mark=",")
+total_recuperados = accounting(total_recuperados, format="d", big.mark=".", decimal.mark=",")
+total_obitos = accounting(total_obitos, format="d", big.mark=".", decimal.mark=",")
 taxa_letalidade = paste0(format(taxa_letalidade, digits=2, decimal.mark=","), "%")
 
 corona_brazil = left_join(corona_brazil, lat_long_UFs, by="uid")
@@ -85,9 +85,9 @@ mapa_corona$obitos_100mil = 100000 * mapa_corona$mortes / unname(populacao[as.ch
 mapa_corona$letalidade = ifelse(mapa_corona$casos > 0, 100 * mapa_corona$mortes / mapa_corona$casos, 0)
 
 #atualização(22/11/2020): números ficaram extensos, é preciso vírgula
-casos_mapa = accounting(mapa_corona$casos, format="d")
-recuperados_mapa = accounting(mapa_corona$recuperados, format="d")
-mortes_mapa = accounting(mapa_corona$mortes, format="d")
+casos_mapa = accounting(mapa_corona$casos, format="d", big.mark=".", decimal.mark=",")
+recuperados_mapa = accounting(mapa_corona$recuperados, format="d", big.mark=".", decimal.mark=",")
+mortes_mapa = accounting(mapa_corona$mortes, format="d", big.mark=".", decimal.mark=",")
 
 df_aux = data.frame(mapa_corona$NM_REGIAO, mapa_corona$casos)
 names(df_aux) = c("Região", "Total de casos confirmados")
@@ -133,7 +133,7 @@ covid_novos_dia = cbind(nvs_mortes_aux, nvs_casos_aux)
 #total de testes pra covid19 feitos no Brasil
 testes_br = read.csv("https://raw.githubusercontent.com/wcota/covid19br/master/cases-brazil-total.csv")
 testes_br = subset(testes_br, state == "TOTAL") #só essa linha interessa
-testes_br = accounting(testes_br$tests, format='d')
+testes_br = accounting(testes_br$tests, format="d", big.mark=".", decimal.mark=",")
 
 
 # notícias sobre o corona - BBC Brasil, O Globo e UOL
