@@ -23,10 +23,30 @@ shinyServer(function(input, output, session) {
     )
   })
   
+  output$titulo_mapa = renderText({
+    visao = switch(input$visao_mapa,
+                   perc = "% dos óbitos do país por UF",
+                   por_100mil = "Óbitos por 100 mil habitantes por UF",
+                   letalidade = "Letalidade por UF")
+    paste0("Brasil - ", visao, " | Letalidade: ", taxa_letalidade)
+  })
+  
   output$mapa_br = renderLeaflet({
     
+    decimal = function(x) formatC(x, format = "f", digits = 1, decimal.mark = ",")
+    
+    # valores usados nas cores e nos rótulos, conforme a visão escolhida
+    valores = switch(input$visao_mapa,
+                     perc = as.numeric(mapa_corona$mortes),
+                     por_100mil = mapa_corona$obitos_100mil,
+                     letalidade = mapa_corona$letalidade)
+    rotulos = switch(input$visao_mapa,
+                     perc = mapa_corona$obitos_perc,
+                     por_100mil = formatC(valores, format = "f", digits = 0, big.mark = ".", decimal.mark = ","),
+                     letalidade = paste0(decimal(valores), "%"))
+    
     cores_mapa = colorQuantile(c("#FFF5F0", "#FEE0D2", "#FCBBA1", "#FC9272", "#FB6A4A", "#EF3B2C"), #paleta Reds sem os tons "#CB181D" "#99000D"
-                               domain = unique(as.numeric(mapa_corona$mortes)), n=5)
+                               domain = unique(valores), n=5)
     
     legenda = paste0("<strong>Estado: </strong>", 
                      mapa_corona$estado,
@@ -38,13 +58,13 @@ shinyServer(function(input, output, session) {
                      recuperados_mapa)
     
     mapa = leaflet(mapa_corona, options = leafletOptions(zoomControl = TRUE, minZoom = 4, maxZoom = 4.5, dragging = TRUE)) %>%
-      addPolygons(fillColor = ~cores_mapa(as.numeric(mapa_corona$mortes)), 
+      addPolygons(fillColor = cores_mapa(valores), 
                   fillOpacity = 0.9, 
                   color = "#4F4F4F", #contornos
                   weight = 1, 
                   popup = legenda) %>%
       addProviderTiles("Esri.WorldPhysical") %>% # o servidor de mapas da Stamen foi desativado
-      addLabelOnlyMarkers(~long, ~lat, label =  ~obitos_perc, 
+      addLabelOnlyMarkers(~long, ~lat, label = rotulos, 
                           labelOptions = labelOptions(noHide = T, direction = 'center', textOnly = T,
                                                       style = list("font-size" = "13px"))) %>% suspendScroll()
     

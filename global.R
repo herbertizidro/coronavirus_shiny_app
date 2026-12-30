@@ -70,6 +70,20 @@ shp = st_transform(shp, 4326) # sistema de coordenadas esperado pelo leaflet
 shp$CD_GEOCUF = as.numeric(as.character(shp$CD_GEOCUF))
 mapa_corona = merge(shp, corona_brazil, by.x = "CD_GEOCUF", by.y = "uid") # merge dos dados da API com o shp
 
+# população por UF (IBGE, Censo 2022), indexada pelo código da UF
+populacao = c(
+  "11" = 1581196, "12" = 830018, "13" = 3941613, "14" = 636707,
+  "15" = 8120131, "16" = 733759, "17" = 1511460, "21" = 6776699,
+  "22" = 3271199, "23" = 8794957, "24" = 3302729, "25" = 3974687,
+  "26" = 9058931, "27" = 3127683, "28" = 2210004, "29" = 14141626,
+  "31" = 20539989, "32" = 3833712, "33" = 16055174, "35" = 44411238,
+  "41" = 11444380, "42" = 7610361, "43" = 10882965, "50" = 2757013,
+  "51" = 3658649, "52" = 7056495, "53" = 2817381)
+
+# valores numéricos para as visões do mapa
+mapa_corona$obitos_100mil = 100000 * mapa_corona$mortes / unname(populacao[as.character(mapa_corona$CD_GEOCUF)])
+mapa_corona$letalidade = ifelse(mapa_corona$casos > 0, 100 * mapa_corona$mortes / mapa_corona$casos, 0)
+
 #atualização(22/11/2020): números ficaram extensos, é preciso vírgula
 casos_mapa = accounting(mapa_corona$casos, format="d")
 recuperados_mapa = accounting(mapa_corona$recuperados, format="d")
@@ -132,13 +146,13 @@ buscar_noticias = function() {
                "&hl=pt-BR&gl=BR&ceid=BR:pt-419")
   itens = xml_find_all(read_xml(url), "//item")
   if (length(itens) == 0) stop("nenhuma notícia retornada")
-
+  
   titulo = xml_text(xml_find_first(itens, "title"))
   link = xml_text(xml_find_first(itens, "link"))
   # pubDate vem em inglês, ex.: "Wed, 30 Sep 2020 07:00:00 GMT"
   partes = strsplit(xml_text(xml_find_first(itens, "pubDate")), " ")
   data = as.Date(sapply(partes, function(p) sprintf("%s-%02d-%s", p[4], match(p[3], month.abb), p[2])))
-
+  
   noticias = paste0(titulo, "  |  ", format(data, "%d/%m/%Y"),
                     "  |  <a href='", link, "' target='_blank'>Acessar Notícia</a>")
   noticias[order(data, decreasing=TRUE)]
